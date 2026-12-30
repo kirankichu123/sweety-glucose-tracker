@@ -4,6 +4,7 @@ const config = require('./config/env');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth');
 const readingsRoutes = require('./routes/readings');
+const reportsRoutes = require('./routes/reports');
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.get('/health', (req, res) => {
 
 app.use('/auth', authRoutes);
 app.use('/readings', readingsRoutes);
+app.use('/reports', reportsRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found.' });
