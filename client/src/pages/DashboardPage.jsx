@@ -1,56 +1,92 @@
 import { useState, useEffect, useCallback } from 'react';
-import Navbar from '../components/Navbar';
+import AppShell from '../components/AppShell';
+import StatCards from '../components/StatCards';
 import ReadingForm from '../components/ReadingForm';
 import ReadingsList from '../components/ReadingsList';
-import ReportCards from '../components/ReportCards';
-import GlucoseChart from '../components/GlucoseChart';
+import { GlucometerIllustration } from '../components/Illustrations';
+import { IconDroplet } from '../components/Icons';
+import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api/client';
-import { getTodayString, shiftDateString, formatDisplayDate } from '../utils/dates';
+import { getTodayString, formatDisplayDate } from '../utils/dates';
+
+function getStatusInfo(readings) {
+  if (!readings || readings.length === 0) {
+    return {
+      title: 'Ready to Track!',
+      subtitle: 'Add your first reading for today.',
+      value: '—',
+      dropletColor: '#5b3df5',
+      checkColor: '#5b3df5',
+      showCheck: false,
+    };
+  }
+
+  const latest = readings[readings.length - 1];
+  if (latest.value < 70) {
+    return {
+      title: 'Low Reading',
+      subtitle: 'Check again soon and stay safe.',
+      value: latest.value,
+      dropletColor: '#f59e0b',
+      checkColor: '#f59e0b',
+      showCheck: false,
+    };
+  }
+  const highThreshold = latest.slot === 'morning_fasting' ? 126 : 180;
+  if (latest.value >= highThreshold) {
+    return {
+      title: 'Slightly Elevated',
+      subtitle: 'Keep an eye on your next slot.',
+      value: latest.value,
+      dropletColor: '#ef4444',
+      checkColor: '#ef4444',
+      showCheck: false,
+    };
+  }
+  return {
+    title: 'Healthy Today!',
+    subtitle: 'Keep up the good work.',
+    value: latest.value,
+    dropletColor: '#ef4444',
+    checkColor: '#22a447',
+    showCheck: true,
+  };
+}
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const today = getTodayString();
+  const firstName = (user?.name || 'there').trim().split(' ')[0];
+
   const [selectedDate, setSelectedDate] = useState(today);
   const [readings, setReadings] = useState([]);
-  const [reports, setReports] = useState({
-    daily: null,
-    monthToDate: null,
-    monthly: null,
-  });
+  const [monthToDate, setMonthToDate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
-  const [reportsError, setReportsError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [editingReading, setEditingReading] = useState(null);
 
-  const loadDashboardData = useCallback(async (dateStr) => {
+  const loadData = useCallback(async (dateStr) => {
     setLoading(true);
     setListError('');
-    setReportsError('');
     try {
-      const [readingsRes, dailyRes, mtdRes, monthlyRes] = await Promise.all([
+      const [readingsRes, mtdRes] = await Promise.all([
         apiRequest(`/readings?date=${dateStr}`),
-        apiRequest(`/reports/daily?date=${dateStr}`),
         apiRequest(`/reports/month-to-date?date=${dateStr}`),
-        apiRequest(`/reports/monthly?date=${dateStr}`),
       ]);
       setReadings(readingsRes.readings || []);
-      setReports({
-        daily: dailyRes,
-        monthToDate: mtdRes,
-        monthly: monthlyRes,
-      });
+      setMonthToDate(mtdRes);
     } catch (err) {
       setListError(err.message);
-      setReportsError(err.message);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDashboardData(selectedDate);
-  }, [selectedDate, loadDashboardData]);
+    loadData(selectedDate);
+  }, [selectedDate, loadData]);
 
   async function handleSaveReading({ id, date, slot, value }) {
     setSaving(true);
@@ -72,7 +108,7 @@ export default function DashboardPage() {
       if (date !== selectedDate && date <= today) {
         setSelectedDate(date);
       } else {
-        await loadDashboardData(selectedDate);
+        await loadData(selectedDate);
       }
     } finally {
       setSaving(false);
@@ -92,7 +128,7 @@ export default function DashboardPage() {
       if (editingReading?.id === reading.id) {
         setEditingReading(null);
       }
-      await loadDashboardData(selectedDate);
+      await loadData(selectedDate);
     } catch (err) {
       setListError(err.message);
     } finally {
@@ -100,85 +136,58 @@ export default function DashboardPage() {
     }
   }
 
+  const status = getStatusInfo(readings);
+
   return (
-    <div>
-      <Navbar />
-      <main className="container">
-        <div className="date-toolbar">
-          <div>
-            <h2>Glucose Dashboard</h2>
-            <p>Viewing readings and reports for {formatDisplayDate(selectedDate)}</p>
-          </div>
+    <AppShell
+      title={`Hello, ${firstName}!`}
+      subtitle="Keep tracking your glucose levels."
+    >
+      <StatCards summary={monthToDate} readingsSubtext="this month" />
 
-          <div className="date-controls">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setSelectedDate(shiftDateString(selectedDate, -1))}
-            >
-              Prev day
-            </button>
-            <input
-              type="date"
-              aria-label="Selected date"
-              max={today}
-              value={selectedDate}
-              onChange={(e) => {
-                if (e.target.value) setSelectedDate(e.target.value);
-              }}
+      <div className="dashboard-middle-grid">
+        <ReadingForm
+          selectedDate={selectedDate}
+          editingReading={editingReading}
+          onSave={handleSaveReading}
+          onCancelEdit={() => setEditingReading(null)}
+          saving={saving}
+          onDateChange={(nextDate) => setSelectedDate(nextDate)}
+        />
+
+        <section className="status-hero-card">
+          <div className="status-droplet-top">
+            <IconDroplet size={34} color={status.dropletColor} />
+          </div>
+          <h3>{status.title}</h3>
+          <p>{status.subtitle}</p>
+          <div className="status-meter-wrap">
+            <GlucometerIllustration
+              value={status.value}
+              unit="mg/dl"
+              size={158}
+              showCheck={status.showCheck}
+              checkColor={status.checkColor}
+              showDroplet={false}
             />
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={selectedDate >= today}
-              onClick={() => setSelectedDate(shiftDateString(selectedDate, 1))}
-            >
-              Next day
-            </button>
-            {selectedDate !== today && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setSelectedDate(today)}
-              >
-                Today
-              </button>
-            )}
           </div>
-        </div>
+        </section>
+      </div>
 
-        <div className="dashboard-grid">
-          <ReadingForm
-            selectedDate={selectedDate}
-            editingReading={editingReading}
-            onSave={handleSaveReading}
-            onCancelEdit={() => setEditingReading(null)}
-            saving={saving}
-          />
-          <ReadingsList
-            selectedDate={selectedDate}
-            readings={readings}
-            loading={loading}
-            error={listError}
-            onEdit={(reading) => setEditingReading(reading)}
-            onDelete={handleDeleteReading}
-            deletingId={deletingId}
-          />
-        </div>
-
-        <ReportCards
-          daily={reports.daily}
-          monthToDate={reports.monthToDate}
-          monthly={reports.monthly}
-          loading={loading}
-          error={reportsError}
-        />
-
-        <GlucoseChart
-          monthToDate={reports.monthToDate}
-          monthly={reports.monthly}
-        />
-      </main>
-    </div>
+      <ReadingsList
+        title={
+          selectedDate === today
+            ? "Today's Readings"
+            : `Readings on ${formatDisplayDate(selectedDate)}`
+        }
+        selectedDate={selectedDate}
+        readings={readings}
+        loading={loading}
+        error={listError}
+        onEdit={(reading) => setEditingReading(reading)}
+        onDelete={handleDeleteReading}
+        deletingId={deletingId}
+      />
+    </AppShell>
   );
 }

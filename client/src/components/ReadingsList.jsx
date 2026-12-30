@@ -1,18 +1,9 @@
 import { formatDisplayDate } from '../utils/dates';
-import { getSlotLabel } from '../utils/slots';
-
-function getStatusBadge(value, slot) {
-  if (value < 70) {
-    return { label: 'Low', className: 'badge-low' };
-  }
-  const highThreshold = slot === 'morning_fasting' ? 126 : 180;
-  if (value >= highThreshold) {
-    return { label: 'Elevated', className: 'badge-high' };
-  }
-  return { label: 'In range', className: 'badge-normal' };
-}
+import { getSlotLabel, getSlotColor } from '../utils/slots';
+import { IconEdit, IconTrash } from './Icons';
 
 export default function ReadingsList({
+  title,
   selectedDate,
   readings,
   loading,
@@ -20,19 +11,19 @@ export default function ReadingsList({
   onEdit,
   onDelete,
   deletingId,
+  compact = false,
 }) {
+  const heading = title || `Readings on ${formatDisplayDate(selectedDate)}`;
+
   return (
-    <section className="card">
-      <div className="card-header">
-        <div>
-          <h3 className="card-title">Readings for {formatDisplayDate(selectedDate)}</h3>
-          <p className="card-subtitle">Each day holds up to 4 time-slot readings.</p>
-        </div>
-        <span className="slot-counter">{readings.length} / 4</span>
+    <section className={`panel ${compact ? 'panel-compact' : ''}`}>
+      <div className="panel-header">
+        <h3 className="panel-title">{heading}</h3>
+        <span className="slot-pill-count">{readings.length} / 4</span>
       </div>
 
       {error && (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-error" role="alert" style={{ marginBottom: '0.75rem' }}>
           {error}
         </div>
       )}
@@ -40,50 +31,60 @@ export default function ReadingsList({
       {loading ? (
         <p className="loading-text">Loading readings...</p>
       ) : readings.length === 0 ? (
-        <div className="empty-state">
-          <strong>No readings for this date yet.</strong>
-          Add your first reading using the form on the left.
+        <div className="soft-empty">
+          <strong>No readings logged for this date yet.</strong>
+          <span>Add a reading using the form to start tracking this day.</span>
         </div>
       ) : (
-        <div className="readings-list">
-          {readings.map((reading) => {
-            const badge = getStatusBadge(reading.value, reading.slot);
-            return (
-              <div key={reading.id} className="reading-row">
-                <div className="reading-main">
-                  <span className="slot-pill">
-                    {reading.slot_label || getSlotLabel(reading.slot)}
-                  </span>
-                  <div>
-                    <span className="reading-value">{reading.value}</span>
-                    <span className="reading-unit">mg/dl</span>
-                  </div>
-                  <span className={`reading-badge ${badge.className}`}>
-                    {badge.label}
-                  </span>
-                </div>
-
-                <div className="reading-actions">
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => onEdit(reading)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger-ghost"
-                    disabled={deletingId === reading.id}
-                    onClick={() => onDelete(reading)}
-                  >
-                    {deletingId === reading.id ? 'Deleting...' : 'Delete'}
-                  </button>
-                </div>
+        <ul className="slot-readings-list">
+          {readings.map((reading) => (
+            <li key={reading.id} className="slot-reading-item">
+              <div className="slot-reading-left">
+                <span
+                  className="slot-dot"
+                  style={{ backgroundColor: getSlotColor(reading.slot) }}
+                  aria-hidden="true"
+                />
+                <span className="slot-reading-label">
+                  {getSlotLabel(reading.slot)}
+                </span>
               </div>
-            );
-          })}
-        </div>
+
+              <div className="slot-reading-value">
+                <strong>{reading.value}</strong>
+                <span>mg/dl</span>
+              </div>
+
+              {(onEdit || onDelete) && (
+                <div className="slot-reading-actions">
+                  {onEdit && (
+                    <button
+                      type="button"
+                      className="icon-action-btn"
+                      title="Edit reading"
+                      aria-label={`Edit ${getSlotLabel(reading.slot)}`}
+                      onClick={() => onEdit(reading)}
+                    >
+                      <IconEdit size={15} />
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      className="icon-action-btn danger"
+                      title="Delete reading"
+                      aria-label={`Delete ${getSlotLabel(reading.slot)}`}
+                      disabled={deletingId === reading.id}
+                      onClick={() => onDelete(reading)}
+                    >
+                      <IconTrash size={15} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
