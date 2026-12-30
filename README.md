@@ -44,11 +44,17 @@ Built with **Node.js + Express**, **PostgreSQL**, and **React (Vite)**.
 
 ## Screenshots
 
-> Add screenshots here before submitting:
-> - `docs/screenshots/login.png` — Login page
-> - `docs/screenshots/dashboard.png` — Dashboard with readings & reports
-> - `docs/screenshots/validation.png` — Validation error alert
-> - `docs/screenshots/chart.png` — Trend chart
+### Login & Sign Up
+![Sweety Login Page](docs/screenshots/login.jpg)
+
+### Dashboard
+![Sweety Dashboard](docs/screenshots/dashboard.png)
+
+### Reports & Glucose Trend
+![Sweety Reports](docs/screenshots/reports.png)
+
+### Profile
+![Sweety Profile](docs/screenshots/profile.png)
 
 ---
 
@@ -170,7 +176,7 @@ npm test
 
 | Field | Value |
 |---|---|
-| Name | Aarav Sharma |
+| Name | Kiran |
 | Email | `demo@sweety.app` |
 | Password | `demo1234` |
 
