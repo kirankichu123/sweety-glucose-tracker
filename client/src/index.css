@@ -534,6 +534,28 @@ a:hover {
   margin-left: 0.18rem;
 }
 
+.daily-report-list {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0.7rem 0 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+}
+
+.daily-report-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--text-muted);
+}
+
+.daily-report-list strong {
+  color: var(--text);
+}
+
 .empty-state {
   text-align: center;
   padding: 1.75rem 1rem;

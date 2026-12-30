@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import Navbar from '../components/Navbar';
 import ReadingForm from '../components/ReadingForm';
 import ReadingsList from '../components/ReadingsList';
+import ReportCards from '../components/ReportCards';
+import GlucoseChart from '../components/GlucoseChart';
 import { apiRequest } from '../api/client';
 import { getTodayString, shiftDateString, formatDisplayDate } from '../utils/dates';
 
@@ -9,28 +11,46 @@ export default function DashboardPage() {
   const today = getTodayString();
   const [selectedDate, setSelectedDate] = useState(today);
   const [readings, setReadings] = useState([]);
+  const [reports, setReports] = useState({
+    daily: null,
+    monthToDate: null,
+    monthly: null,
+  });
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
+  const [reportsError, setReportsError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [editingReading, setEditingReading] = useState(null);
 
-  const loadReadings = useCallback(async (dateStr) => {
+  const loadDashboardData = useCallback(async (dateStr) => {
     setLoading(true);
     setListError('');
+    setReportsError('');
     try {
-      const data = await apiRequest(`/readings?date=${dateStr}`);
-      setReadings(data.readings || []);
+      const [readingsRes, dailyRes, mtdRes, monthlyRes] = await Promise.all([
+        apiRequest(`/readings?date=${dateStr}`),
+        apiRequest(`/reports/daily?date=${dateStr}`),
+        apiRequest(`/reports/month-to-date?date=${dateStr}`),
+        apiRequest(`/reports/monthly?date=${dateStr}`),
+      ]);
+      setReadings(readingsRes.readings || []);
+      setReports({
+        daily: dailyRes,
+        monthToDate: mtdRes,
+        monthly: monthlyRes,
+      });
     } catch (err) {
       setListError(err.message);
+      setReportsError(err.message);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadReadings(selectedDate);
-  }, [selectedDate, loadReadings]);
+    loadDashboardData(selectedDate);
+  }, [selectedDate, loadDashboardData]);
 
   async function handleSaveReading({ id, date, slot, value }) {
     setSaving(true);
@@ -52,7 +72,7 @@ export default function DashboardPage() {
       if (date !== selectedDate && date <= today) {
         setSelectedDate(date);
       } else {
-        await loadReadings(selectedDate);
+        await loadDashboardData(selectedDate);
       }
     } finally {
       setSaving(false);
@@ -72,7 +92,7 @@ export default function DashboardPage() {
       if (editingReading?.id === reading.id) {
         setEditingReading(null);
       }
-      await loadReadings(selectedDate);
+      await loadDashboardData(selectedDate);
     } catch (err) {
       setListError(err.message);
     } finally {
@@ -87,7 +107,7 @@ export default function DashboardPage() {
         <div className="date-toolbar">
           <div>
             <h2>Glucose Dashboard</h2>
-            <p>Viewing readings for {formatDisplayDate(selectedDate)}</p>
+            <p>Viewing readings and reports for {formatDisplayDate(selectedDate)}</p>
           </div>
 
           <div className="date-controls">
@@ -145,6 +165,19 @@ export default function DashboardPage() {
             deletingId={deletingId}
           />
         </div>
+
+        <ReportCards
+          daily={reports.daily}
+          monthToDate={reports.monthToDate}
+          monthly={reports.monthly}
+          loading={loading}
+          error={reportsError}
+        />
+
+        <GlucoseChart
+          monthToDate={reports.monthToDate}
+          monthly={reports.monthly}
+        />
       </main>
     </div>
   );
