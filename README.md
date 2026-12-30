@@ -74,7 +74,7 @@ Built with **Node.js + Express**, **PostgreSQL**, and **React (Vite)**.
 ### 1. Clone the repository and install dependencies
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/kirankichu123/sweety-glucose-tracker.git
 cd sweety-glucose-tracker
 
 # Install server dependencies
