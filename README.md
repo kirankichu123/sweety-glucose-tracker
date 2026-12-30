@@ -50,6 +50,9 @@ Built with **Node.js + Express**, **PostgreSQL**, and **React (Vite)**.
 ### Dashboard
 ![Sweety Dashboard](docs/screenshots/dashboard.png)
 
+### Validation Error
+![Sweety Validation Error](docs/screenshots/validation-error.png)
+
 ### Reports & Glucose Trend
 ![Sweety Reports](docs/screenshots/reports.png)
 
